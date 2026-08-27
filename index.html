@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Vinod Pandey Assistant</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, Arial, sans-serif;
+            background: #eef2f7;
+            color: #17202a
+        }
+
+        .app {
+            width: min(920px, 100%);
+            height: 94vh;
+            margin: 3vh auto;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 12px 40px #0002;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column
+        }
+
+        header {
+            padding: 20px 24px;
+            background: #1f3443;
+            color: #fff
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 25px
+        }
+
+        header p {
+            margin: 5px 0 0;
+            opacity: .8
+        }
+
+        #chat {
+            flex: 1;
+            overflow: auto;
+            padding: 24px;
+            background: #f7f9fb
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 13px 16px;
+            margin: 10px 0;
+            border-radius: 15px;
+            line-height: 1.5
+        }
+
+        .bot {
+            background: #e9eef3
+        }
+
+        .user {
+            background: #1f3443;
+            color: #fff;
+            margin-left: auto
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #dfe5ea;
+            border-radius: 13px;
+            padding: 14px;
+            margin-top: 10px
+        }
+
+        .card img {
+            width: 78px;
+            height: 110px;
+            object-fit: cover;
+            float: left;
+            margin: 0 14px 8px 0
+        }
+
+        .card h3 {
+            margin: 0 0 7px
+        }
+
+        .card p {
+            margin: 5px 0;
+            font-size: 14px
+        }
+
+        .card a {
+            color: #1266a3;
+            text-decoration: none;
+            font-weight: 600
+        }
+
+        .clear {
+            clear: both
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            padding: 14px;
+            border-top: 1px solid #ddd
+        }
+
+        input {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid #ccd5de;
+            border-radius: 11px;
+            font-size: 15px;
+            outline: none
+        }
+
+        button {
+            border: 0;
+            border-radius: 11px;
+            padding: 0 22px;
+            background: #1f3443;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        @media(max-width:600px) {
+            .app {
+                height: 100vh;
+                margin: 0;
+                border-radius: 0
+            }
+
+            .msg {
+                max-width: 92%
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header>
+            <h1>🤖 Vinod Pandey Assistant</h1>
+            <p>📚 Smart Library & Book Assistant • Live Prototype</p>
+        </header>
+        <div id="chat"></div>
+        <form id="form"><input id="input" placeholder="Ask about a book, author, or subject..."
+                autocomplete="off"><button>Send</button></form>
+    </div>
+    <script>
+        const chat = document.querySelector('#chat'), input = document.querySelector('#input'); let current = null;
+        function add(t, c) { const d = document.createElement('div'); d.className = 'msg ' + c; d.innerHTML = t; chat.appendChild(d); chat.scrollTop = chat.scrollHeight }
+        add('👋 <b>Welcome!</b> I am Vinod Pandey Assistant.<br><br>I can search books, authors and subjects using live Open Library data.<br><br>Try: <i>Tell me about The Hobbit</i>', 'bot');
+        function follow(q) {
+            if (!current) return false; const s = q.toLowerCase();
+            if (s.includes('who wrote') || s.includes('who is the author') || s === 'author') { add(`✍️ <b>${current.author}</b> wrote <b>${current.title}</b>.`, 'bot'); return true }
+            if (s.includes('tell me more') || s === 'more') { add(`📖 <b>${current.title}</b><br>Author: ${current.author}<br>First published: ${current.year}<br>Subjects: ${current.subjects}`, 'bot'); return true }
+            return false
+        }
+        async function search(q) {
+            add('🔎 Searching Open Library live...', 'bot'); try {
+                const u = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&limit=5&fields=key,title,author_name,first_publish_year,cover_i,subject';
+                const data = await (await fetch(u)).json(); if (!data.docs?.length) { add('😕 No matching books found. Try another title, author, or subject.', 'bot'); return }
+                let out = '<b>📚 Search Results</b>';
+                data.docs.forEach((b, i) => {
+                    let title = b.title || 'Unknown title', author = (b.author_name || ['Unknown author'])[0], year = b.first_publish_year || 'Unknown', subjects = (b.subject || []).slice(0, 4).join(', ') || 'Not available', cover = b.cover_i ? `https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg` : '';
+                    if (i === 0) current = { title, author, year, subjects }; out += `<div class="card">${cover ? `<img src="${cover}">` : ''}<h3>${title}</h3><p><b>Author:</b> ${author}</p><p><b>Year:</b> ${year}</p><p><b>Topics:</b> ${subjects}</p><p><a target="_blank" href="https://openlibrary.org${b.key}">View on Open Library →</a></p><div class="clear"></div></div>`
+                }); add(out, 'bot')
+            } catch (e) { add('⚠️ Unable to reach Open Library. Please check your internet connection.', 'bot') }
+        }
+        document.querySelector('#form').addEventListener('submit', async e => { e.preventDefault(); let q = input.value.trim(); if (!q) return; add(q, 'user'); input.value = ''; if (follow(q)) return; if (/^(hi|hello|hey)\b/i.test(q)) { add('👋 Hello! Ask me about any book, author, or subject.', 'bot'); return } if (/^(thanks|thank you)\b/i.test(q)) { add("You're welcome! 📚", 'bot'); return } await search(q) })
+    </script>
+</body>
+
+</html>
